@@ -62,10 +62,10 @@ const PROCESS = [
 ];
 
 const RESULTS = [
-  { stat: "80%", label: "Less time on repetitive tasks" },
-  { stat: "3×", label: "Faster customer response" },
-  { stat: "24/7", label: "Always-on automation" },
-  { stat: "40%", label: "Average cost reduction" },
+  { stat: "Text back", label: "Caller name, number, and what they need" },
+  { stat: "On the job", label: "The phone is covered while you are with a customer" },
+  { stat: "Missoula", label: "Built for trades and other local businesses" },
+  { stat: "Proposed", label: "Prices still need the owner's approval" },
 ];
 
 const INDUSTRIES = [
@@ -188,8 +188,6 @@ function GradientText({ children, gradient = "linear-gradient(135deg, #00d2ff, #
 
 /* ─── Navbar ─── */
 function Navbar({ scrolled }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-
   return (
     <nav
       style={{
@@ -1225,35 +1223,31 @@ function ChatDemo() {
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [leadCaptured, setLeadCaptured] = useState(false);
-  const [showLeadForm, setShowLeadForm] = useState(false);
   const [lead, setLead] = useState({ name: "", email: "", phone: "", business: "" });
   const [msgCount, setMsgCount] = useState(0);
   const chatRef = useRef(null);
+  const showLeadForm = msgCount >= 3 && !leadCaptured;
 
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [messages]);
 
-  // Show lead form after 3 messages
-  useEffect(() => {
-    if (msgCount >= 3 && !leadCaptured && !showLeadForm) {
-      setShowLeadForm(true);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          text: "I'm enjoying this conversation! I'd love to have our team follow up with some custom recommendations. Mind sharing your info real quick? 👇",
-        },
-      ]);
-    }
-  }, [msgCount, leadCaptured, showLeadForm]);
-
   async function sendMessage() {
     if (!input.trim() || loading) return;
     const userMsg = input.trim();
+    const nextCount = msgCount + 1;
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", text: userMsg }]);
-    setMsgCount((c) => c + 1);
+    setMessages((prev) => {
+      const next = [...prev, { role: "user", text: userMsg }];
+      if (nextCount === 3) {
+        next.push({
+          role: "assistant",
+          text: "I'm enjoying this conversation! I'd love to have our team follow up with some custom recommendations. Mind sharing your info real quick? 👇",
+        });
+      }
+      return next;
+    });
+    setMsgCount(nextCount);
     setLoading(true);
 
     try {
@@ -1295,7 +1289,6 @@ Never break character. Never mention you're Claude or made by Anthropic. You wor
   function handleLeadSubmit() {
     if (!lead.name || !lead.email) return;
     setLeadCaptured(true);
-    setShowLeadForm(false);
     setMessages((prev) => [
       ...prev,
       {
@@ -1572,8 +1565,7 @@ function ROICalculator() {
   const industries = ["Trades & Construction", "Restaurant & Hospitality", "Retail", "Real Estate", "Professional Services", "Healthcare", "Other"];
 
   function calculate() {
-    const hrs = parseInt(data.hours) || 10;
-    const emps = parseInt(data.employees) || 3;
+    const hrs = parseInt(data.hours, 10) || 10;
     const hourlyRate = 28;
     const weeklySaved = Math.round(hrs * 0.7);
     const monthlySaved = Math.round(weeklySaved * 4.3 * hourlyRate);

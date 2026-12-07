@@ -5,12 +5,14 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/write-seo.js && vite build",
     "lint": "eslint .",
+    "test": "node --test --test-concurrency=1 lib/spend-guard.test.js",
     "preview": "vite preview"
   },
   "dependencies": {
     "@vapi-ai/web": "^2.5.2",
+    "@vercel/analytics": "^2.0.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

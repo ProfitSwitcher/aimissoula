@@ -1,6 +1,11 @@
 // /api/vapi-webhook.js
 // Receives Vapi webhook events (end-of-call-report) and emails lead summaries
 // Vapi sends ALL server events to this URL — we filter for end-of-call-report only
+//
+// Resend is called only in production when AI_KILL_SWITCH is not "true".
+// Preview deployments log the lead and do not send.
+
+import { emailDeliveryDecision } from "../lib/spend-guard.js";
 
 export default async function handler(req, res) {
   // Only accept POST requests
@@ -136,16 +141,15 @@ export default async function handler(req, res) {
     // ── Send email via Resend ──
     const RESEND_API_KEY = process.env.RESEND_API_KEY;
     const NOTIFICATION_EMAIL = process.env.NOTIFICATION_EMAIL || 'hello@aimissoula.com';
+    const delivery = emailDeliveryDecision();
 
-    if (!RESEND_API_KEY) {
-      // If no Resend key, log the lead data and return success
-      // (Vapi still stores everything in its dashboard)
-      console.log('[vapi-webhook] No RESEND_API_KEY — logging lead data:');
+    if (delivery !== 'send') {
+      console.log(`[vapi-webhook] Not sending email (${delivery})`);
       console.log(JSON.stringify({ lead, summary, callId, callerNumber, callType, interest: lead.interest_level }, null, 2));
-      return res.status(200).json({ 
-        ok: true, 
-        note: 'No RESEND_API_KEY configured — lead logged to console. Set up Resend to enable email notifications.',
-        lead 
+      return res.status(200).json({
+        ok: true,
+        emailSent: false,
+        delivery,
       });
     }
 
