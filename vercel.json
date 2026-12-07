@@ -9,6 +9,7 @@
     { "source": "/services/website-seo", "destination": "/services/website-seo.html" },
     { "source": "/services/google-business-profile", "destination": "/services/google-business-profile.html" },
     { "source": "/services/custom-automation", "destination": "/services/custom-automation.html" },
+    { "source": "/terms", "destination": "/terms.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

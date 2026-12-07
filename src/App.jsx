@@ -16,28 +16,28 @@ const SERVICES = [
     icon: "📞",
     title: "AI receptionist",
     desc: "For plumbers, electricians, HVAC, and other western Montana businesses that miss calls while they're with a customer. The line takes the name, number, and what the caller needs, then sends that to you.",
-    features: ["Missed-call text", "Job notes", "Local businesses", "Proposed from $297/mo"],
+    features: ["Missed-call text", "Job notes", "$149/mo per location", "14-day free trial"],
     href: "/services/ai-receptionist",
   },
   {
     icon: "🌐",
     title: "Website and local SEO",
     desc: "A site people can find, plus an optional monthly SEO add-on. The page list is agreed before any work starts.",
-    features: ["Launch site", "Local pages", "SEO add-on", "Proposed from $1,500"],
+    features: ["Launch site", "Local pages", "SEO help", "Quoted separately"],
     href: "/services/website-seo",
   },
   {
     icon: "📍",
     title: "Google Business Profile",
     desc: "An audit and setup of the Google listing Missoula customers actually see, with an optional monthly managed plan.",
-    features: ["Audit", "Setup", "Monthly option", "Proposed from $297"],
+    features: ["Audit", "Setup", "Monthly help", "Quoted separately"],
     href: "/services/google-business-profile",
   },
   {
     icon: "🛠️",
     title: "Custom automation",
     desc: "A quoted workflow for the repetitive office work around booking, follow-up, and handoff. There is no set checkout for this.",
-    features: ["Quoted per job", "$1,500–$5,000 proposed", "Written scope", "No card button"],
+    features: ["Quoted per job", "Written scope", "Not the $149 plan", "No card button"],
     href: "/services/custom-automation",
   },
 ];
@@ -73,7 +73,7 @@ const RESULTS = [
   { stat: "Text back", label: "Caller name, number, and what they need" },
   { stat: "On the job", label: "The phone is covered while you are with a customer" },
   { stat: "Missoula", label: "Built for trades and other local businesses" },
-  { stat: "Proposed", label: "Prices on this page still need the owner's approval" },
+  { stat: "$149", label: "Per month, per location, after a 14-day free trial" },
 ];
 
 const INDUSTRIES = [
@@ -90,7 +90,7 @@ const INDUSTRIES = [
 const FAQS = [
   {
     q: "How much does it cost?",
-    a: "The prices on this page are proposed and Alvis Miller has not approved them. They are not a quote. A receptionist draft starts at $297 setup and $297 a month. A written scope comes before any invoice. A 7-day free trial is not a confirmed offer.",
+    a: "The AI receptionist is $149 per month per location after a 14-day free trial. Alvis Wave Services bills it. Website, Google Business Profile, and custom automation work are quoted separately.",
   },
   {
     q: "I'm not tech-savvy. Is that a problem?",
@@ -322,7 +322,7 @@ function Navbar({ scrolled }) {
               e.target.style.boxShadow = "0 4px 20px rgba(0,210,255,0.2)";
             }}
           >
-            See proposed prices
+            See the price
           </a>
         </div>
       </div>
@@ -475,7 +475,7 @@ function Hero() {
         >
           AI Missoula picks up for plumbers, electricians, HVAC, and other local
           businesses around Missoula. You get a text with who called and what
-          they need. Prices on this page are a draft for Alvis Miller to approve.
+          they need. $149 a month per location after a 14-day free trial, billed by Alvis Wave Services.
         </p>
 
         <div
@@ -513,7 +513,7 @@ function Hero() {
               e.target.style.boxShadow = "0 8px 36px rgba(0,210,255,0.28)";
             }}
           >
-            See proposed prices
+            See the price
           </a>
           <a
             href="#direct-contact"
@@ -702,7 +702,7 @@ function Services() {
               }}
             >
               The first offer is an AI receptionist for Montana trades and other local businesses.
-              Websites, Google Business Profile, and custom automation sit next to it. Prices are proposed.
+              The receptionist is $149 a month per location after a 14-day free trial. Other work is quoted.
             </p>
           </div>
         </AnimatedSection>
@@ -1031,9 +1031,9 @@ function About() {
               }}
             >
               This is a local shop, not a remote call center. The work is scoped
-              in writing before it is billed. The numbers on the pricing section
-              are a draft for Alvis to approve. Nothing on this page is a customer
-              testimonial, and there are no published performance percentages.
+              in writing before extra work is billed. The receptionist price is
+              $149 a month per location. Founding customers in western Montana
+              are welcome. There are no published reviews yet.
             </p>
             <p
               style={{
@@ -1294,7 +1294,7 @@ function ChatDemo() {
       }));
 
       const { ok, data } = await postJson("/api/chat", {
-        system: `You are the AI receptionist demo for AI Missoula in Missoula, Montana. Keep replies to 2-4 sentences. Talk about missed-call text-back for trades and local businesses. If asked about price, say the site lists proposed prices that Alvis Miller has not approved, starting at $297 setup and $297 a month for the receptionist draft. Do not promise a free trial. Do not invent statistics or testimonials.`,
+        system: `You are the AI receptionist demo for AI Missoula in Missoula, Montana. Keep replies to 2-4 sentences. Talk about missed-call text-back for trades and local businesses. If asked about price, say it is $149 per month per location after a 14-day free trial, billed by Alvis Wave Services. Do not invent reviews or statistics.`,
         messages: history,
         ...chatGuard.payload(),
       });
@@ -2041,7 +2041,7 @@ function LiveVoiceDemo() {
           temperature: 0.7,
           messages: [{
             role: "system",
-            content: "You are the AI Missoula receptionist demo in Missoula, Montana. Keep replies to 2 short sentences. Ask what trade they run and what happens when they miss a call. If asked about price, say the website lists proposed prices Alvis Miller has not approved, starting at $297 setup and $297 a month. Do not promise a free trial. Do not invent statistics.",
+            content: "You are the AI Missoula receptionist demo in Missoula, Montana. Keep replies to 2 short sentences. Ask what trade they run and what happens when they miss a call. If asked about price, say it is $149 per month per location after a 14-day free trial, billed by Alvis Wave Services. Do not invent reviews or statistics.",
           }],
         },
         voice: {
@@ -2241,17 +2241,17 @@ function FreeTrialSection() {
       <div style={{ maxWidth: 1200, margin: "0 auto", position: "relative" }}>
         <AnimatedSection>
           <div style={{ textAlign: "center", marginBottom: 64 }}>
-            <SectionLabel color="#f5c16c">Proposed trial</SectionLabel>
+            <SectionLabel color="#00d2ff">14-day trial</SectionLabel>
             <SectionTitle>
-              A 7-day trial is <GradientText gradient="linear-gradient(135deg, #f5c16c, #00d2ff)">not confirmed</GradientText>
+              Try it free for <GradientText>14 days</GradientText>
             </SectionTitle>
             <p style={{
               fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 17,
               color: "rgba(255,255,255,0.4)", marginTop: 20,
               maxWidth: 620, margin: "20px auto 0", lineHeight: 1.7,
             }}>
-              The page used to offer a 7-day free trial. Alvis Miller has not confirmed that offer.
-              Use the contact form to ask. Do not treat the trial as something you can start today.
+              The receptionist is free for 14 days, then $149 a month for each location.
+              Alvis Wave Services bills it. Founding customers are welcome. We don't have published reviews yet.
             </p>
           </div>
         </AnimatedSection>
@@ -2298,13 +2298,13 @@ function FreeTrialSection() {
                 <h3 style={{
                   fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700,
                   color: "#fff", marginBottom: 6,
-                }}>Proposed 7-day trial</h3>
+                }}>14-day free trial</h3>
                 <p style={{
                   fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14,
                   color: "rgba(255,255,255,0.4)", lineHeight: 1.7, marginBottom: 24,
                 }}>
-                  This trial is a draft. It is not a promise of a free week, and no card is collected here.
-                  Ask Alvis before you plan around it.
+                  Use the receptionist for 14 days. After that it is $149 per month per location,
+                  billed by Alvis Wave Services. Cancel during the trial by email and the monthly price does not start.
                 </p>
 
                 {[
@@ -2348,10 +2348,10 @@ function FreeTrialSection() {
                   textTransform: "uppercase", margin: "0 0 16px 0",
                 }}>How The Trial Works</p>
                 {[
-                  "Tell us how calls come in today",
-                  "We write the scope before any build",
-                  "A 7-day trial is only real if the owner confirms it",
-                  "You approve the price before anything is billed",
+                  "Tell us the locations and how calls come in",
+                  "Start the 14-day free trial",
+                  "After 14 days it is $149 per month per location",
+                  "Alvis Wave Services sends the bill",
                 ].map((step, i) => (
                   <div key={i} style={{
                     display: "flex", gap: 12, alignItems: "center",
@@ -2374,8 +2374,8 @@ function FreeTrialSection() {
               </div>
 
               <a
-                href="#direct-contact"
-                onClick={(e) => { e.preventDefault(); scrollTo("direct-contact"); }}
+                href="#pricing"
+                onClick={(e) => { e.preventDefault(); scrollTo("pricing"); }}
                 style={{
                   display: "block", textAlign: "center",
                   padding: "18px 32px", borderRadius: 12,
@@ -2388,7 +2388,7 @@ function FreeTrialSection() {
                 onMouseEnter={(e) => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 8px 30px rgba(0,210,255,0.4)"; }}
                 onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 4px 20px rgba(0,210,255,0.25)"; }}
               >
-                Ask about the receptionist
+                Start the 14-day trial
               </a>
             </div>
           </AnimatedSection>
@@ -2860,7 +2860,7 @@ function ContactSection() {
                     fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12,
                     color: "rgba(255,255,255,0.2)", textAlign: "center", margin: "4px 0 0 0",
                   }}>
-                    No spam. A person reads this. Prices you mention are still proposed.
+                    No spam. A person reads this. The receptionist is $149 a month per location after 14 days.
                   </p>
                 </form>
               ) : (
@@ -2998,7 +2998,7 @@ function Footer() {
             color: "rgba(255,255,255,0.15)",
           }}
         >
-          © 2026 AI Missoula. All rights reserved.
+          © 2026 AI Missoula. Billed by Alvis Wave Services.
         </span>
       </div>
       <div style={{ maxWidth: 1200, margin: "18px auto 0", display: "flex", gap: 16, flexWrap: "wrap" }}>
@@ -3007,6 +3007,7 @@ function Footer() {
           ["/services/website-seo", "Website and local SEO"],
           ["/services/google-business-profile", "Google Business Profile"],
           ["/services/custom-automation", "Custom automation"],
+          ["/terms", "Billing terms"],
         ].map(([href, label]) => (
           <a key={href} href={href} style={{ color: "rgba(126,231,255,0.75)", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13 }}>
             {label}
@@ -3021,7 +3022,7 @@ function PreviewBanner() {
   const [text, setText] = useState("This preview keeps paid AI calls, live email, and card checkout off until the status check returns.");
   const checkoutFlag = new URLSearchParams(window.location.search).get("checkout");
   const checkoutNote = checkoutFlag === "success"
-    ? "Stripe sent you back. If that was a test key, no live card was charged. The price is still proposed."
+    ? "Stripe test checkout sent you back. No live card was charged. The offer is a 14-day trial, then $149 per month per location, billed by Alvis Wave Services."
     : checkoutFlag === "cancel"
       ? "Test checkout was cancelled. Nothing was charged."
       : "";
@@ -3033,8 +3034,8 @@ function PreviewBanner() {
       .then((data) => {
         if (cancelled) return;
         if (data.killed) setText("The kill switch is on. Paid calls, email, and checkout are stopped.");
-        else if (data.live) setText("Live AI is on for this production deploy. Prices on the page are still proposed and not approved.");
-        else setText("Preview: paid Vapi, OpenAI, and Resend calls are off. Prices are proposed and Alvis Miller has not approved them.");
+        else if (data.live) setText("Live AI is on for this production deploy. The receptionist is $149 a month per location after a 14-day trial, billed by Alvis Wave Services.");
+        else setText("Preview: paid Vapi, OpenAI, and Resend calls are off. Launch price is $149/month per location after a 14-day trial, billed by Alvis Wave Services. Card checkout here is Stripe test mode.");
       })
       .catch(() => {
         if (!cancelled) setText("Paid demos stay off unless /api/ai-status says live AI is enabled.");

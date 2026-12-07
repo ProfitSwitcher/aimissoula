@@ -52,7 +52,7 @@ export default async function handler(req, res) {
   }
 
   const system = String(body.system || "").slice(0, 4000) ||
-    "You are the AI receptionist demo for AI Missoula in Missoula, Montana. Keep replies to 2-4 sentences. Prices on the website are proposed and not approved. Do not promise a free trial.";
+    "You are the AI receptionist demo for AI Missoula in Missoula, Montana. Keep replies to 2-4 sentences. The launch price is $149 per month per location after a 14-day free trial, billed by Alvis Wave Services. Do not invent reviews or statistics.";
 
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {

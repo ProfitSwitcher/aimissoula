@@ -12,7 +12,7 @@ import {
   safeReturnOrigin,
   stripeTestKeyAllowed,
 } from "../lib/spend-guard.js";
-import { checkoutAmount, findPlan } from "../lib/plans.js";
+import { checkoutAmount, findPlan, SITE } from "../lib/plans.js";
 
 const GUARD = { bucket: "checkout", limit: 10, windowMs: 60 * 60 * 1000 };
 
@@ -42,9 +42,9 @@ export default async function handler(req, res) {
     });
   }
 
-  const found = findPlan(String(body.plan || ""));
-  const billing = body.billing === "monthly" ? "monthly" : "setup";
-  const price = found ? checkoutAmount(found.plan, billing) : null;
+  const found = findPlan(String(body.plan || "receptionist-location"));
+  const billing = "monthly";
+  const price = found ? checkoutAmount(found.plan, billing, body.locations) : null;
   if (!price) {
     return res.status(400).json({
       disabled: false,
@@ -57,19 +57,21 @@ export default async function handler(req, res) {
   params.set("mode", price.mode);
   params.set("success_url", `${origin}/?checkout=success`);
   params.set("cancel_url", `${origin}/?checkout=cancel#pricing`);
-  params.set("line_items[0][quantity]", "1");
+  params.set("line_items[0][quantity]", String(price.quantity));
   params.set("line_items[0][price_data][currency]", "usd");
   params.set("line_items[0][price_data][unit_amount]", String(price.amount));
   params.set("line_items[0][price_data][product_data][name]", price.name);
   params.set(
     "line_items[0][price_data][product_data][description]",
-    "Proposed AI Missoula price. Not an approved offer. Test mode only.",
+    `$149 per month per location after a ${price.trialDays}-day free trial. Billed by ${SITE.biller}. Stripe test mode.`,
   );
-  if (price.mode === "subscription") {
-    params.set("line_items[0][price_data][recurring][interval]", "month");
-  }
+  params.set("line_items[0][price_data][recurring][interval]", "month");
+  params.set("subscription_data[trial_period_days]", String(price.trialDays));
+  params.set("subscription_data[description]", `Billed by ${SITE.biller}`);
   params.set("metadata[plan]", found.plan.id);
-  params.set("metadata[proposed]", "true");
+  params.set("metadata[biller]", SITE.biller);
+  params.set("metadata[trial_days]", String(price.trialDays));
+  params.set("metadata[locations]", String(price.quantity));
 
   try {
     const response = await fetch("https://api.stripe.com/v1/checkout/sessions", {

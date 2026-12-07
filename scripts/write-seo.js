@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SERVICES, SITE, planPriceLabel } from "../lib/plans.js";
+import { SERVICES, SITE, TRIAL_DAYS, LOCATION_PRICE, planPriceLabel } from "../lib/plans.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -22,12 +22,14 @@ function offersJson() {
           : plan.monthlyMin || plan.setupMin;
       offers.push({
         "@type": "Offer",
-        name: `${service.title} — ${plan.name} (proposed)`,
+        name: plan.checkout ? `${service.title} — $${LOCATION_PRICE}/month per location` : `${service.title} — quoted`,
         url: `${SITE.url}${service.path}`,
         priceCurrency: "USD",
-        price: Number(price).toFixed(2),
-        description: `Proposed price, not yet approved. ${plan.detail}`,
-        availability: "https://schema.org/PreOrder",
+        ...(plan.checkout ? { price: Number(price).toFixed(2) } : {}),
+        description: plan.checkout
+          ? `${TRIAL_DAYS}-day free trial, then $${LOCATION_PRICE} per month per location. Billed by ${SITE.biller}.`
+          : plan.detail,
+        availability: "https://schema.org/InStock",
       });
     }
   }
@@ -52,7 +54,7 @@ function businessJson(extra = {}) {
     areaServed: SITE.area.map((name) => ({ "@type": "City", name })),
     founder: { "@type": "Person", name: SITE.owner },
     description:
-      "AI Missoula answers missed calls for Montana trades and other local businesses, and proposes website, Google Business Profile, and automation work. Prices on this site are proposed and not yet approved.",
+      `AI Missoula answers missed calls for Montana trades and other local businesses. The receptionist is $${LOCATION_PRICE} per month per location after a ${TRIAL_DAYS}-day free trial, billed by ${SITE.biller}.`,
     ...extra,
   };
 }
@@ -94,7 +96,7 @@ function pageShell({ title, description, path, body }) {
     <p><a href="/">AI Missoula</a> · Missoula, Montana</p>
     ${body}
     <p>Email <a href="mailto:${SITE.email}">${SITE.email}</a> · Phone <a href="tel:${SITE.phoneE164}">${SITE.phoneDisplay}</a></p>
-    <p>Owner: ${escapeHtml(SITE.owner)}. Serving ${escapeHtml(SITE.area.join(", "))}.</p>
+    <p>Owner: ${escapeHtml(SITE.owner)}. Billed by ${escapeHtml(SITE.biller)}. Serving ${escapeHtml(SITE.area.join(", "))}.</p>
   </main>
 </body>
 </html>
@@ -112,11 +114,11 @@ function servicePage(service) {
     )
     .join("\n");
   const body = `
-    <p class="banner">Proposed pricing. ${escapeHtml(SITE.owner)} has not approved these numbers. This page is not a quote or a contract.</p>
+    <p class="banner">${TRIAL_DAYS}-day free trial, then $${LOCATION_PRICE}/month per location. Billed by ${escapeHtml(SITE.biller)}.</p>
     <h1>${escapeHtml(service.title)}</h1>
     <p>${escapeHtml(service.summary)}</p>
     ${plans}
-    <p><a href="/#direct-contact">Contact AI Missoula</a> · <a href="/#pricing">All proposed prices</a></p>
+    <p><a href="/#direct-contact">Contact AI Missoula</a> · <a href="/#pricing">Launch price</a> · <a href="/terms">Billing terms</a></p>
   `;
   return pageShell({
     title: `${service.title} | AI Missoula`,
@@ -138,7 +140,7 @@ function snapshot() {
     </section>`;
   }).join("\n");
   return `<div class="seo-snapshot">
-    <p class="banner">Proposed pricing. Not approved by ${escapeHtml(SITE.owner)}. Not a quote.</p>
+    <p class="banner">${TRIAL_DAYS}-day free trial, then $${LOCATION_PRICE}/month per location. Billed by ${escapeHtml(SITE.biller)}. Founding customers are welcome. No published reviews yet.</p>
     <h1>AI receptionist for Montana trades and local businesses</h1>
     <p>AI Missoula in ${escapeHtml(SITE.city)}, ${escapeHtml(SITE.region)} answers missed calls for plumbers, electricians, HVAC, and other local businesses, then texts you who called and what they need.</p>
     ${blocks}
@@ -167,7 +169,7 @@ writeFileSync(
   `User-agent: *\nAllow: /\n\nSitemap: ${SITE.url}/sitemap.xml\n`,
 );
 
-const urls = ["/", ...SERVICES.map((service) => service.path)];
+const urls = ["/", "/terms", ...SERVICES.map((service) => service.path)];
 const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls
@@ -182,6 +184,23 @@ writeFileSync(join(root, "public", "sitemap.xml"), sitemap);
 for (const service of SERVICES) {
   writeFileSync(join(root, "public", "services", `${service.slug}.html`), servicePage(service));
 }
+
+writeFileSync(join(root, "public", "terms.html"), pageShell({
+  title: `Billing terms | ${SITE.name}`,
+  description: `The AI receptionist is $${LOCATION_PRICE} per month per location after a ${TRIAL_DAYS}-day free trial, billed by ${SITE.biller}.`,
+  path: "/terms",
+  body: `
+    <h1>Billing terms</h1>
+    <p>The AI Missoula receptionist is <strong>$${LOCATION_PRICE} per month per location</strong> after a <strong>${TRIAL_DAYS}-day free trial</strong>.</p>
+    <p>Subscriptions are billed by <strong>${escapeHtml(SITE.biller)}</strong>.</p>
+    <p>One location is one business phone line or shop. Add a location and the monthly price goes up by $${LOCATION_PRICE}.</p>
+    <p>Cancel during the trial, or later, by emailing <a href="mailto:${SITE.email}">${SITE.email}</a>. If you cancel during the trial, the monthly price does not start.</p>
+    <p>Website, Google Business Profile, and custom automation work are quoted separately. They are not included in the $${LOCATION_PRICE} location price.</p>
+    <p>The card button on this preview opens Stripe test checkout only. It does not charge a live card. A live charge happens only after ${escapeHtml(SITE.biller)} connects a live Stripe account and you complete checkout there.</p>
+    <p>There are no published customer reviews yet. Founding customers in western Montana are welcome.</p>
+    <p><a href="/#pricing">Back to the price</a></p>
+  `,
+}));
 
 const json = JSON.stringify(businessJson({ makesOffer: offersJson() }), null, 2);
 replaceMarked("index.html", "JSONLD", `<script type="application/ld+json">\n${json}\n</script>`);
