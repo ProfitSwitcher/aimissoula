@@ -24,3 +24,33 @@ body { background: #080a12; color: #fff; font-family: 'IBM Plex Sans', sans-seri
 ::-webkit-scrollbar-thumb:hover { background: rgba(0,210,255,0.4); }
 
 ::selection { background: rgba(0,210,255,0.25); color: #fff; }
+
+.nav-links { display: flex; gap: 28px; align-items: center; }
+.nav-toggle {
+  display: none;
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.15);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-family: 'Outfit', sans-serif;
+  cursor: pointer;
+}
+@media (max-width: 860px) {
+  .nav-toggle { display: block; }
+  .nav-links { display: none; }
+  .nav-links.open {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 120;
+    background: #080a12;
+    padding: 16px 24px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .about-stats { grid-template-columns: 1fr !important; }
+}

@@ -1,5 +1,8 @@
 import { useState, useEffect, useRef } from "react";
-import Vapi from "@vapi-ai/web";
+import Pricing from "./Pricing.jsx";
+import { GuardFields } from "./guard-fields.jsx";
+import { useFormGuard } from "./use-form-guard.js";
+import { postJson, guardError } from "./api-client.js";
 
 /* ─── Helpers ─── */
 function scrollTo(id) {
@@ -10,28 +13,32 @@ function scrollTo(id) {
 /* ─── Data ─── */
 const SERVICES = [
   {
-    icon: "💬",
-    title: "AI Chatbots & Customer Service",
-    desc: "Intelligent assistants that handle inquiries, book appointments, and convert leads around the clock — so you never miss a customer again.",
-    features: ["Website live chat", "Lead qualification", "Appointment booking", "SMS & social integration"],
+    icon: "📞",
+    title: "AI receptionist",
+    desc: "For plumbers, electricians, HVAC, and other western Montana businesses that miss calls while they're with a customer. The line takes the name, number, and what the caller needs, then sends that to you.",
+    features: ["Missed-call text", "Job notes", "$149/mo per location", "14-day free trial"],
+    href: "/services/ai-receptionist",
   },
   {
-    icon: "⚡",
-    title: "Business Process Automation",
-    desc: "Stop doing the same thing twice. We automate your workflows, reporting, invoicing, and data entry so your team can focus on real work.",
-    features: ["Workflow automation", "Smart reporting", "Invoice & billing", "CRM integration"],
+    icon: "🌐",
+    title: "Website and local SEO",
+    desc: "A site people can find, plus an optional monthly SEO add-on. The page list is agreed before any work starts.",
+    features: ["Launch site", "Local pages", "SEO help", "Quoted separately"],
+    href: "/services/website-seo",
   },
   {
-    icon: "📈",
-    title: "AI-Powered Marketing",
-    desc: "Smarter ad campaigns, better SEO rankings, and content that actually converts — powered by AI that learns what works for your market.",
-    features: ["Automated ad campaigns", "Local SEO", "AI content creation", "Performance dashboards"],
+    icon: "📍",
+    title: "Google Business Profile",
+    desc: "An audit and setup of the Google listing Missoula customers actually see, with an optional monthly managed plan.",
+    features: ["Audit", "Setup", "Monthly help", "Quoted separately"],
+    href: "/services/google-business-profile",
   },
   {
     icon: "🛠️",
-    title: "Custom AI Tools & Apps",
-    desc: "Need something that doesn't exist yet? We build purpose-built AI tools designed around your specific business challenges.",
-    features: ["Custom dashboards", "Industry-specific tools", "API integrations", "Mobile-ready solutions"],
+    title: "Custom automation",
+    desc: "A quoted workflow for the repetitive office work around booking, follow-up, and handoff. There is no set checkout for this.",
+    features: ["Quoted per job", "Written scope", "Not the $149 plan", "No card button"],
+    href: "/services/custom-automation",
   },
 ];
 
@@ -63,10 +70,10 @@ const PROCESS = [
 ];
 
 const RESULTS = [
-  { stat: "80%", label: "Less time on repetitive tasks" },
-  { stat: "3×", label: "Faster customer response" },
-  { stat: "24/7", label: "Always-on automation" },
-  { stat: "40%", label: "Average cost reduction" },
+  { stat: "Text back", label: "Caller name, number, and what they need" },
+  { stat: "On the job", label: "The phone is covered while you are with a customer" },
+  { stat: "Missoula", label: "Built for trades and other local businesses" },
+  { stat: "$149", label: "Per month, per location, after a 14-day free trial" },
 ];
 
 const INDUSTRIES = [
@@ -83,7 +90,7 @@ const INDUSTRIES = [
 const FAQS = [
   {
     q: "How much does it cost?",
-    a: "Every business is different. We offer free consultations to scope out your needs and provide a clear quote. Most projects start with a one-time build fee plus an optional monthly management plan. No hidden costs.",
+    a: "The AI receptionist is $149 per month per location after a 14-day free trial. Alvis Wave Services bills it. Website, Google Business Profile, and custom automation work are quoted separately.",
   },
   {
     q: "I'm not tech-savvy. Is that a problem?",
@@ -188,6 +195,15 @@ function GradientText({ children, gradient = "linear-gradient(135deg, #00d2ff, #
 }
 
 /* ─── Navbar ─── */
+const NAV = [
+  { label: "Services", id: "services" },
+  { label: "Pricing", id: "pricing" },
+  { label: "Process", id: "process" },
+  { label: "About", id: "about" },
+  { label: "FAQ", id: "faq" },
+  { label: "Contact", id: "direct-contact" },
+];
+
 function Navbar({ scrolled }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -248,13 +264,22 @@ function Navbar({ scrolled }) {
           </span>
         </a>
 
-        {/* Desktop nav */}
-        <div style={{ display: "flex", gap: 32, alignItems: "center" }}>
-          {["Services", "Process", "About", "FAQ", "Contact"].map((s) => (
+        <button
+          type="button"
+          className="nav-toggle"
+          aria-expanded={menuOpen}
+          aria-label="Menu"
+          onClick={() => setMenuOpen((open) => !open)}
+        >
+          {menuOpen ? "Close" : "Menu"}
+        </button>
+
+        <div className={`nav-links${menuOpen ? " open" : ""}`}>
+          {NAV.map((item) => (
             <a
-              key={s}
-              href={`#${s === "Contact" ? "direct-contact" : s.toLowerCase()}`}
-              onClick={(e) => { e.preventDefault(); scrollTo(s === "Contact" ? "direct-contact" : s.toLowerCase()); }}
+              key={item.id}
+              href={`#${item.id}`}
+              onClick={(e) => { e.preventDefault(); setMenuOpen(false); scrollTo(item.id); }}
               style={{
                 color: "rgba(255,255,255,0.55)",
                 textDecoration: "none",
@@ -268,12 +293,12 @@ function Navbar({ scrolled }) {
               onMouseEnter={(e) => (e.target.style.color = "#00d2ff")}
               onMouseLeave={(e) => (e.target.style.color = "rgba(255,255,255,0.55)")}
             >
-              {s}
+              {item.label}
             </a>
           ))}
           <a
-            href="#free-trial"
-            onClick={(e) => { e.preventDefault(); scrollTo("free-trial"); }}
+            href="#pricing"
+            onClick={(e) => { e.preventDefault(); setMenuOpen(false); scrollTo("pricing"); }}
             style={{
               background: "linear-gradient(135deg, #00d2ff, #7b2ff7)",
               color: "#fff",
@@ -297,7 +322,7 @@ function Navbar({ scrolled }) {
               e.target.style.boxShadow = "0 4px 20px rgba(0,210,255,0.2)";
             }}
           >
-            Try It Free
+            See the price
           </a>
         </div>
       </div>
@@ -413,7 +438,7 @@ function Hero() {
                 textTransform: "uppercase",
               }}
             >
-              Missoula's AI Agency
+              AI receptionist · Western Montana
             </span>
           </div>
         </div>
@@ -430,10 +455,10 @@ function Hero() {
             ...fadeIn(0.15),
           }}
         >
-          AI That Works
+          Missed the call
           <br />
           <GradientText gradient="linear-gradient(135deg, #00d2ff 0%, #7b2ff7 50%, #c471f5 100%)">
-            As Hard As You Do
+            while you were on the job?
           </GradientText>
         </h1>
 
@@ -448,9 +473,9 @@ function Hero() {
             ...fadeIn(0.3),
           }}
         >
-          We build AI chatbots, automations, and marketing tools for businesses
-          across western Montana. Real solutions that save time, cut costs, and
-          help you grow — built by someone who runs a business here too.
+          AI Missoula picks up for plumbers, electricians, HVAC, and other local
+          businesses around Missoula. You get a text with who called and what
+          they need. $149 a month per location after a 14-day free trial, billed by Alvis Wave Services.
         </p>
 
         <div
@@ -463,8 +488,8 @@ function Hero() {
           }}
         >
           <a
-            href="#free-trial"
-            onClick={(e) => { e.preventDefault(); scrollTo("free-trial"); }}
+            href="#pricing"
+            onClick={(e) => { e.preventDefault(); scrollTo("pricing"); }}
             style={{
               background: "linear-gradient(135deg, #00d2ff, #7b2ff7)",
               color: "#fff",
@@ -488,11 +513,11 @@ function Hero() {
               e.target.style.boxShadow = "0 8px 36px rgba(0,210,255,0.28)";
             }}
           >
-            Try It Free →
+            See the price
           </a>
           <a
-            href="#services"
-            onClick={(e) => { e.preventDefault(); scrollTo("services"); }}
+            href="#direct-contact"
+            onClick={(e) => { e.preventDefault(); scrollTo("direct-contact"); }}
             style={{
               border: "1px solid rgba(255,255,255,0.12)",
               background: "rgba(255,255,255,0.03)",
@@ -516,7 +541,7 @@ function Hero() {
               e.target.style.color = "rgba(255,255,255,0.8)";
             }}
           >
-            See What We Build
+            Ask about a receptionist
           </a>
         </div>
 
@@ -645,6 +670,11 @@ function ServiceCard({ service, index }) {
             </span>
           ))}
         </div>
+        {service.href && (
+          <a href={service.href} style={{ marginTop: 18, color: "#7ee7ff", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14 }}>
+            Read the service page
+          </a>
+        )}
       </div>
     </AnimatedSection>
   );
@@ -658,7 +688,7 @@ function Services() {
           <div style={{ textAlign: "center", marginBottom: 72 }}>
             <SectionLabel color="#7b2ff7">What We Do</SectionLabel>
             <SectionTitle>
-              AI Solutions That <GradientText>Actually Deliver</GradientText>
+              For the calls you <GradientText>can't take</GradientText>
             </SectionTitle>
             <p
               style={{
@@ -671,8 +701,8 @@ function Services() {
                 lineHeight: 1.7,
               }}
             >
-              We don't sell hype. We build AI tools that plug into your business
-              and start saving you time and money from day one.
+              The first offer is an AI receptionist for Montana trades and other local businesses.
+              The receptionist is $149 a month per location after a 14-day free trial. Other work is quoted.
             </p>
           </div>
         </AnimatedSection>
@@ -821,10 +851,10 @@ function ResultsSection() {
       <div style={{ maxWidth: 1200, margin: "0 auto", position: "relative" }}>
         <AnimatedSection>
           <div style={{ textAlign: "center", marginBottom: 64 }}>
-            <SectionLabel>The Impact</SectionLabel>
+            <SectionLabel>What it does</SectionLabel>
             <SectionTitle>
-              Results You Can{" "}
-              <GradientText gradient="linear-gradient(135deg, #7b2ff7, #c471f5)">Measure</GradientText>
+              A receptionist you can{" "}
+              <GradientText gradient="linear-gradient(135deg, #7b2ff7, #c471f5)">describe</GradientText>
             </SectionTitle>
           </div>
         </AnimatedSection>
@@ -849,7 +879,7 @@ function ResultsSection() {
                 <div
                   style={{
                     fontFamily: "'Outfit', sans-serif",
-                    fontSize: 60,
+                    fontSize: "clamp(28px, 4vw, 40px)",
                     fontWeight: 900,
                     background: "linear-gradient(135deg, #00d2ff, #7b2ff7)",
                     WebkitBackgroundClip: "text",
@@ -985,12 +1015,10 @@ function About() {
                 textAlign: "center",
               }}
             >
-              AI Missoula was founded by a Montana business owner who got tired of
-              watching small businesses struggle with the same problems that AI can
-              solve overnight. After years of running a company in the Blackfoot
-              corridor, building custom automation tools, and seeing firsthand how
-              much time gets wasted on tasks a machine could handle — starting an
-              AI agency was the obvious next step.
+              AI Missoula is owned by Alvis Miller in Missoula. He started it after
+              running a company in the Blackfoot corridor and watching local shops
+              lose calls while they were with a customer. The agency builds the
+              answering line, the site, and the follow-up around that work.
             </p>
             <p
               style={{
@@ -1002,12 +1030,10 @@ function About() {
                 textAlign: "center",
               }}
             >
-              We're not a Silicon Valley startup dropping buzzwords. We're locals
-              who understand Montana margins, Montana work ethic, and what it
-              actually takes to run a business here. We build AI systems that
-              pay for themselves — chatbots that convert leads at 2am, automations
-              that eliminate hours of data entry, and marketing tools that outperform
-              agencies charging three times as much.
+              This is a local shop, not a remote call center. The work is scoped
+              in writing before extra work is billed. The receptionist price is
+              $149 a month per location. Founding customers in western Montana
+              are welcome. There are no published reviews yet.
             </p>
             <p
               style={{
@@ -1018,14 +1044,15 @@ function About() {
                 textAlign: "center",
               }}
             >
-              We don't just consult. We build, deploy, and manage. If it
-              doesn't save you time or make you money, we don't ship it.
+              We build the line, turn it on, and stay available after it is live.
+              What is included is the written scope, not a slogan.
             </p>
           </div>
         </AnimatedSection>
 
         <AnimatedSection delay={300}>
           <div
+            className="about-stats"
             style={{
               display: "grid",
               gridTemplateColumns: "repeat(3, 1fr)",
@@ -1036,7 +1063,7 @@ function About() {
             {[
               { label: "Based in", value: "Missoula, MT" },
               { label: "Approach", value: "Build, Deploy, Manage" },
-              { label: "Guarantee", value: "Results or We Fix It" },
+              { label: "Owner", value: "Alvis Miller" },
             ].map((item) => (
               <div
                 key={item.label}
@@ -1221,40 +1248,43 @@ const cardStyle = {
 /* ─── AI Chat Demo ─── */
 function ChatDemo() {
   const [messages, setMessages] = useState([
-    { role: "assistant", text: "Hey there! 👋 I'm an AI assistant built by AI Missoula. Ask me anything about how AI can help your business — or just tell me what you do, and I'll show you what's possible." },
+    { role: "assistant", text: "I'm the AI Missoula receptionist demo. Tell me what kind of work you do in western Montana, and I'll describe how a missed-call text would look. This preview does not call a live model unless the owner has turned that on." },
   ]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [leadCaptured, setLeadCaptured] = useState(false);
-  const [showLeadForm, setShowLeadForm] = useState(false);
+  const [leadNote, setLeadNote] = useState("");
   const [lead, setLead] = useState({ name: "", email: "", phone: "", business: "" });
   const [msgCount, setMsgCount] = useState(0);
   const chatRef = useRef(null);
+  const chatGuard = useFormGuard();
+  const leadGuard = useFormGuard();
+  const showLeadForm = msgCount >= 3 && !leadCaptured;
 
   useEffect(() => {
     if (chatRef.current) chatRef.current.scrollTop = chatRef.current.scrollHeight;
   }, [messages]);
 
-  // Show lead form after 3 messages
-  useEffect(() => {
-    if (msgCount >= 3 && !leadCaptured && !showLeadForm) {
-      setShowLeadForm(true);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          text: "I'm enjoying this conversation! I'd love to have our team follow up with some custom recommendations. Mind sharing your info real quick? 👇",
-        },
-      ]);
-    }
-  }, [msgCount, leadCaptured, showLeadForm]);
-
   async function sendMessage() {
     if (!input.trim() || loading) return;
+    if (!chatGuard.consent) {
+      setMessages((prev) => [...prev, { role: "assistant", text: "Check the consent box under the chat before sending." }]);
+      return;
+    }
     const userMsg = input.trim();
+    const nextCount = msgCount + 1;
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", text: userMsg }]);
-    setMsgCount((c) => c + 1);
+    setMessages((prev) => {
+      const next = [...prev, { role: "user", text: userMsg }];
+      if (nextCount === 3) {
+        next.push({
+          role: "assistant",
+          text: "If you want a person to follow up, leave your name and email below. On this preview the lead is logged and no email is sent unless this is production.",
+        });
+      }
+      return next;
+    });
+    setMsgCount(nextCount);
     setLoading(true);
 
     try {
@@ -1263,45 +1293,37 @@ function ChatDemo() {
         content: m.text,
       }));
 
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          system: `You are an AI business consultant for AI Missoula, an AI automation agency in Missoula, Montana. You're embedded on the agency's website as a live demo.
-
-Your goals:
-1. Be helpful, knowledgeable, and conversational about AI automation for small businesses
-2. Ask about their business to understand pain points
-3. Suggest specific AI solutions (chatbots, workflow automation, AI marketing, custom tools)
-4. Keep responses concise (2-4 sentences max) and conversational
-5. Subtly demonstrate how good an AI assistant can be — you ARE the product demo
-6. If they ask about pricing, say it varies by project but consultations are free
-7. Reference Missoula and Montana when natural
-
-Never break character. You work for AI Missoula.`,
-          messages: history,
-        }),
+      const { ok, data } = await postJson("/api/chat", {
+        system: `You are the AI receptionist demo for AI Missoula in Missoula, Montana. Keep replies to 2-4 sentences. Talk about missed-call text-back for trades and local businesses. If asked about price, say it is $149 per month per location after a 14-day free trial, billed by Alvis Wave Services. Do not invent reviews or statistics.`,
+        messages: history,
+        ...chatGuard.payload(),
       });
-      const data = await res.json();
-      const reply = data.reply || "Sorry, I hit a snag. Try again?";
+      const reply = ok && data.reply ? data.reply : guardError(data);
       setMessages((prev) => [...prev, { role: "assistant", text: reply }]);
     } catch {
-      setMessages((prev) => [...prev, { role: "assistant", text: "Looks like I lost connection for a sec. Try sending that again!" }]);
+      setMessages((prev) => [...prev, { role: "assistant", text: "The demo didn't respond. Try again in a moment." }]);
     }
     setLoading(false);
   }
 
-  function handleLeadSubmit() {
+  async function handleLeadSubmit() {
     if (!lead.name || !lead.email) return;
+    setLeadNote("");
+    const { ok, data } = await postJson("/api/lead", {
+      ...lead,
+      source: "chat",
+      message: "Asked for follow-up from the chat demo.",
+      ...leadGuard.payload(),
+    });
+    if (!ok || data.ignored) {
+      setLeadNote(guardError(data));
+      return;
+    }
     setLeadCaptured(true);
-    setShowLeadForm(false);
-    setMessages((prev) => [
-      ...prev,
-      {
-        role: "assistant",
-        text: `Thanks ${lead.name}! Our team will reach out soon with personalized recommendations for your business. In the meantime, keep asking me anything! 🚀`,
-      },
-    ]);
+    const thanks = data.preview
+      ? `Thanks ${lead.name}. This preview logged your note and did not email anyone.`
+      : `Thanks ${lead.name}. Your note was sent. Someone will reply by email.`;
+    setMessages((prev) => [...prev, { role: "assistant", text: thanks }]);
   }
 
   return (
@@ -1317,7 +1339,7 @@ Never break character. You work for AI Missoula.`,
             Chat with AI
           </h3>
           <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "rgba(0,210,255,0.5)", margin: 0, letterSpacing: "1px", textTransform: "uppercase" }}>
-            Live Demo
+            Preview
           </p>
         </div>
         <div style={{
@@ -1380,6 +1402,13 @@ Never break character. You work for AI Missoula.`,
               style={{ ...inputStyle, padding: "10px 12px", fontSize: 13 }} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
             <input placeholder="Business name (optional)" value={lead.business} onChange={(e) => setLead({ ...lead, business: e.target.value })}
               style={{ ...inputStyle, padding: "10px 12px", fontSize: 13 }} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
+            <div style={{ position: "relative" }}>
+              <GuardFields
+                {...leadGuard}
+                label="I agree that AI Missoula may contact me about this chat. On a preview, this is logged and not emailed."
+              />
+            </div>
+            {leadNote && <p role="alert" style={{ color: "#f5c16c", fontSize: 12, margin: 0 }}>{leadNote}</p>}
             <button onClick={handleLeadSubmit} style={{ ...btnStyle, padding: "10px 16px", fontSize: 13 }}>
               Send & Keep Chatting →
             </button>
@@ -1412,6 +1441,12 @@ Never break character. You work for AI Missoula.`,
           ↑
         </button>
       </div>
+      <div style={{ position: "relative", marginTop: 10 }}>
+        <GuardFields
+          {...chatGuard}
+          label="I agree to send this chat to the demo. A preview answers with a script and does not place a paid AI call."
+        />
+      </div>
     </div>
   );
 }
@@ -1420,28 +1455,25 @@ Never break character. You work for AI Missoula.`,
 function PhoneDemo() {
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
-  const [status, setStatus] = useState("idle"); // idle | calling | success | error
+  const [status, setStatus] = useState("idle"); // idle | calling | success | mock | error
+  const [errorText, setErrorText] = useState("");
+  const guard = useFormGuard();
 
   async function handleSubmit() {
     if (!phone) return;
+    setErrorText("");
     setStatus("calling");
 
     try {
-      const res = await fetch("/api/call", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ phone, name }),
-      });
-      const data = await res.json();
-
-      if (data.success) {
-        setStatus("success");
-      } else {
-        console.error("Call error:", data);
+      const { ok, data } = await postJson("/api/call", { phone, name, ...guard.payload() });
+      if (data.mock) setStatus("mock");
+      else if (ok && data.success) setStatus("success");
+      else {
+        setErrorText(guardError(data));
         setStatus("error");
       }
-    } catch (err) {
-      console.error("Call failed:", err);
+    } catch {
+      setErrorText("The demo could not be reached.");
       setStatus("error");
     }
   }
@@ -1459,7 +1491,7 @@ function PhoneDemo() {
             AI Phone Assistant
           </h3>
           <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "rgba(123,47,247,0.6)", margin: 0, letterSpacing: "1px", textTransform: "uppercase" }}>
-            Live Demo Call · From (406) 703-7627
+            Demo · no live dial on this preview
           </p>
         </div>
       </div>
@@ -1470,13 +1502,19 @@ function PhoneDemo() {
             fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14,
             color: "rgba(255,255,255,0.42)", lineHeight: 1.7, marginBottom: 20,
           }}>
-            Drop your number and our AI will call you in seconds. It'll learn about your business, suggest solutions, and handle everything — no forms to fill out.
+            Leave a number to request a demo call. On this preview the request is checked and then refused or mocked, so nobody is dialed. A production call happens only after the owner turns live AI on.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto" }}>
             <input placeholder="Your first name (optional)" value={name} onChange={(e) => setName(e.target.value)}
               style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
             <input placeholder="Phone number *" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)}
               style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
+            <div style={{ position: "relative" }}>
+              <GuardFields
+                {...guard}
+                label="I agree to a demo call request. I understand this preview does not place a live paid call."
+              />
+            </div>
             <button onClick={handleSubmit} disabled={!phone} style={{
               ...btnStyle,
               opacity: phone ? 1 : 0.5,
@@ -1485,14 +1523,8 @@ function PhoneDemo() {
               onMouseEnter={(e) => { if (phone) { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 8px 30px rgba(0,210,255,0.35)"; } }}
               onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 4px 20px rgba(0,210,255,0.2)"; }}
             >
-              Call Me Right Now →
+              Request a demo call
             </button>
-            <p style={{
-              fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 11,
-              color: "rgba(255,255,255,0.2)", textAlign: "center", margin: "2px 0 0 0",
-            }}>
-              The AI will collect your info during the call — no forms needed
-            </p>
           </div>
         </>
       )}
@@ -1508,11 +1540,29 @@ function PhoneDemo() {
             animation: "pulse-glow 1.5s ease-in-out infinite",
           }}>📞</div>
           <h4 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: "#fff", marginBottom: 8 }}>
-            Dialing you now...
+            Checking the demo…
           </h4>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.45)", lineHeight: 1.7 }}>
-            Pick up when your phone rings — our AI assistant will walk you through everything.
+            If this is a preview, the phone will not ring.
           </p>
+        </div>
+      )}
+
+      {status === "mock" && (
+        <div style={{ textAlign: "center", padding: "32px 0", flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center" }}>
+          <h4 style={{ fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700, color: "#fff", marginBottom: 8 }}>
+            No call was placed
+          </h4>
+          <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.45)", lineHeight: 1.7, marginBottom: 20 }}>
+            Preview mode returned a mock. {name ? `${name}, your` : "Your"} number was not dialed.
+          </p>
+          <button onClick={() => setStatus("idle")} style={{
+            padding: "10px 20px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)",
+            background: "transparent", color: "rgba(255,255,255,0.5)",
+            fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, cursor: "pointer",
+          }}>
+            Try again
+          </button>
         </div>
       )}
 
@@ -1529,7 +1579,7 @@ function PhoneDemo() {
             Call Sent!
           </h4>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.45)", lineHeight: 1.7, marginBottom: 20 }}>
-            Your phone should ring any second{name ? `, ${name}` : ""}. The AI will learn about your business and suggest solutions — just chat naturally!
+            A live call was accepted{name ? `, ${name}` : ""}. This only happens in production after the owner turns live AI on.
           </p>
           <button onClick={() => setStatus("idle")} style={{
             padding: "10px 20px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)",
@@ -1554,7 +1604,7 @@ function PhoneDemo() {
             Couldn't connect right now
           </h4>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.45)", lineHeight: 1.7, marginBottom: 8 }}>
-            No worries — try calling us directly at <a href="tel:+14067037627" style={{ color: "#00d2ff", textDecoration: "none" }}>(406) 703-7627</a> and our AI will pick up 24/7.
+            {errorText || "The call was not placed."} Email hello@aimissoula.com if you want a person to call you back.
           </p>
           <button onClick={() => setStatus("idle")} style={{
             padding: "10px 20px", borderRadius: 8, border: "1px solid rgba(255,255,255,0.1)",
@@ -1575,17 +1625,40 @@ function ROICalculator() {
   const [step, setStep] = useState(0);
   const [data, setData] = useState({ industry: "", employees: "", hours: "", email: "", name: "", phone: "" });
   const [result, setResult] = useState(null);
+  const [note, setNote] = useState("");
+  const guard = useFormGuard();
 
   const industries = ["Trades & Construction", "Restaurant & Hospitality", "Retail", "Real Estate", "Professional Services", "Healthcare", "Other"];
 
-  function calculate() {
-    const hrs = parseInt(data.hours) || 10;
-    const emps = parseInt(data.employees) || 3;
+  async function calculate() {
+    const hrs = Math.min(80, Math.max(0, parseInt(data.hours, 10) || 0));
+    if (!hrs) {
+      setNote("Enter the hours per week first.");
+      return;
+    }
+    if (!data.name || !data.email) {
+      setNote("Name and email are required if you want this illustration saved.");
+      return;
+    }
+    setNote("");
     const hourlyRate = 28;
     const weeklySaved = Math.round(hrs * 0.7);
     const monthlySaved = Math.round(weeklySaved * 4.3 * hourlyRate);
     const yearlySaved = monthlySaved * 12;
-    setResult({ weeklySaved, monthlySaved, yearlySaved });
+    const { ok, data: leadResult } = await postJson("/api/lead", {
+      name: data.name,
+      email: data.email,
+      phone: data.phone,
+      business: data.industry,
+      source: "roi",
+      message: `Illustration only. Industry: ${data.industry}. Employees: ${data.employees || "not given"}. Hours/week: ${hrs}. Assumed 70% of those hours at $28/hour.`,
+      ...guard.payload(),
+    });
+    if (!ok) {
+      setNote(guardError(leadResult));
+      return;
+    }
+    setResult({ weeklySaved, monthlySaved, yearlySaved, preview: Boolean(leadResult.preview) });
     setStep(3);
   }
 
@@ -1602,7 +1675,7 @@ function ROICalculator() {
             ROI Calculator
           </h3>
           <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "rgba(0,210,255,0.5)", margin: 0, letterSpacing: "1px", textTransform: "uppercase" }}>
-            See Your Savings
+            Illustration only
           </p>
         </div>
       </div>
@@ -1610,7 +1683,7 @@ function ROICalculator() {
       {step === 0 && (
         <>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.42)", lineHeight: 1.7, marginBottom: 16 }}>
-            Quick 3-question calculator — see how much time and money AI automation could save your business.
+            A rough illustration, not a measured result. It assumes 70% of the hours you type, at $28 an hour. It does not promise savings.
           </p>
           <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 14, fontWeight: 600, color: "rgba(255,255,255,0.6)", marginBottom: 10 }}>
             What industry are you in?
@@ -1661,7 +1734,7 @@ function ROICalculator() {
       {step === 2 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.42)", lineHeight: 1.7 }}>
-            Almost there! Enter your info and we'll send your full results along with custom recommendations.
+            Add your name and email if you want this illustration saved as a lead. Nothing here is a promise of savings.
           </p>
           <input placeholder="Your name *" value={data.name} onChange={(e) => setData({ ...data, name: e.target.value })}
             style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
@@ -1669,10 +1742,17 @@ function ROICalculator() {
             style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
           <input placeholder="Phone (optional)" value={data.phone} onChange={(e) => setData({ ...data, phone: e.target.value })}
             style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
+          <div style={{ position: "relative" }}>
+            <GuardFields
+              {...guard}
+              label="I agree to save this illustration as a lead. A preview logs it and does not email it."
+            />
+          </div>
+          {note && <p role="alert" style={{ color: "#f5c16c", fontSize: 13, margin: 0 }}>{note}</p>}
           <button onClick={calculate} style={{ ...btnStyle, marginTop: "auto" }}
             onMouseEnter={(e) => { e.target.style.transform = "translateY(-2px)"; }}
             onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; }}
-          >Show My Results →</button>
+          >Show the illustration</button>
         </div>
       )}
 
@@ -1687,7 +1767,7 @@ function ROICalculator() {
             ${result.yearlySaved.toLocaleString()}
           </div>
           <p style={{ fontFamily: "'Outfit', sans-serif", fontSize: 16, fontWeight: 600, color: "rgba(255,255,255,0.5)", marginBottom: 20 }}>
-            estimated annual savings
+            illustration, not a measured result
           </p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 20 }}>
             <div style={{ padding: 16, borderRadius: 12, background: "rgba(0,210,255,0.04)", border: "1px solid rgba(0,210,255,0.08)" }}>
@@ -1708,7 +1788,9 @@ function ROICalculator() {
             </div>
           </div>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, color: "rgba(255,255,255,0.35)", lineHeight: 1.6 }}>
-            We'll email you a detailed breakdown with custom recommendations for {data.industry.toLowerCase()}.
+            {result.preview
+              ? "Preview only. This was logged and not emailed."
+              : `Saved as a lead for ${data.industry.toLowerCase()}. The dollars above are an illustration.`}
           </p>
         </div>
       )}
@@ -1722,25 +1804,44 @@ function AdCopyDemo() {
   const [data, setData] = useState({ businessName: "", businessType: "", name: "", email: "", phone: "" });
   const [adCopy, setAdCopy] = useState("");
   const [loading, setLoading] = useState(false);
+  const [note, setNote] = useState("");
+  const [mock, setMock] = useState(false);
+  const guard = useFormGuard();
 
   async function generateCopy() {
     if (!data.name || !data.email) return;
+    setNote("");
     setLoading(true);
     setStep(2);
 
     try {
-      const res = await fetch("/api/adcopy", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          businessName: data.businessName,
-          businessType: data.businessType,
-        }),
+      const leadPromise = postJson("/api/lead", {
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        business: data.businessName,
+        source: "adcopy",
+        message: `Sample ad request for ${data.businessType || "a local business"}.`,
+        ...guard.payload(),
       });
-      const result = await res.json();
-      setAdCopy(result.copy || "Couldn't generate — but our team will send you custom copy!");
+      const adPromise = postJson("/api/adcopy", {
+        businessName: data.businessName,
+        businessType: data.businessType,
+        ...guard.payload(),
+      });
+      const [leadResult, adResult] = await Promise.all([leadPromise, adPromise]);
+      if (!adResult.ok || !adResult.data.copy) {
+        setAdCopy(guardError(adResult.data));
+        setMock(false);
+      } else {
+        setAdCopy(adResult.data.copy);
+        setMock(Boolean(adResult.data.mock));
+      }
+      if (!leadResult.ok) setNote(guardError(leadResult.data));
+      else if (leadResult.data.preview) setNote("Preview only. The lead was logged and not emailed.");
+      else setNote("Your note was emailed.");
     } catch {
-      setAdCopy("Couldn't generate right now — but our team will send you custom ad copy within 24 hours!");
+      setAdCopy("The sample didn't load. Try again in a moment.");
     }
     setLoading(false);
   }
@@ -1758,7 +1859,7 @@ function AdCopyDemo() {
             AI Ad Copy Generator
           </h3>
           <p style={{ fontFamily: "'JetBrains Mono', monospace", fontSize: 10, color: "rgba(255,107,107,0.6)", margin: 0, letterSpacing: "1px", textTransform: "uppercase" }}>
-            Free Sample Ad
+            Sample, not a live model on preview
           </p>
         </div>
       </div>
@@ -1766,7 +1867,7 @@ function AdCopyDemo() {
       {step === 0 && (
         <>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.42)", lineHeight: 1.7, marginBottom: 16 }}>
-            Tell us about your business and our AI will write you a ready-to-post social media ad — for free. See what AI-powered marketing looks like.
+            A short sample ad for your business. On this preview it is a fixed sample, not a paid model call.
           </p>
           <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: "auto" }}>
             <input placeholder="Business name" value={data.businessName} onChange={(e) => setData({ ...data, businessName: e.target.value })}
@@ -1784,7 +1885,7 @@ function AdCopyDemo() {
       {step === 1 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
           <p style={{ fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, color: "rgba(255,255,255,0.42)", lineHeight: 1.7 }}>
-            Drop your info and we'll generate your ad copy plus send over more custom marketing ideas.
+            Your name and email are saved with the sample. A preview logs the lead and does not email it.
           </p>
           <input placeholder="Your name *" value={data.name} onChange={(e) => setData({ ...data, name: e.target.value })}
             style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
@@ -1792,10 +1893,16 @@ function AdCopyDemo() {
             style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
           <input placeholder="Phone (optional)" value={data.phone} onChange={(e) => setData({ ...data, phone: e.target.value })}
             style={inputStyle} onFocus={(e) => e.target.style.borderColor = "rgba(0,210,255,0.3)"} onBlur={(e) => e.target.style.borderColor = "rgba(255,255,255,0.08)"} />
+          <div style={{ position: "relative" }}>
+            <GuardFields
+              {...guard}
+              label="I agree to generate a sample and to be contacted about it. A preview does not call a paid model."
+            />
+          </div>
           <button onClick={generateCopy} style={{ ...btnStyle, marginTop: "auto", background: "linear-gradient(135deg, #ff6b6b, #ff8e53)", boxShadow: "0 4px 20px rgba(255,107,107,0.2)" }}
             onMouseEnter={(e) => { e.target.style.transform = "translateY(-2px)"; }}
             onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; }}
-          >Generate My Free Ad →</button>
+          >Show a sample ad</button>
         </div>
       )}
 
@@ -1827,7 +1934,7 @@ function AdCopyDemo() {
                 fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12,
                 color: "rgba(255,255,255,0.3)", textAlign: "center", lineHeight: 1.6,
               }}>
-                This is just a taste. We'll follow up with a full AI marketing strategy for {data.businessName || "your business"}.
+                {mock ? "Preview sample. No live model was called. " : ""}{note}
               </p>
             </>
           )}
@@ -1840,41 +1947,18 @@ function AdCopyDemo() {
 /* ─── Live Voice Demo (Vapi Web SDK — browser mic) ─── */
 function LiveVoiceDemo() {
   const vapiRef = useRef(null);
-  const [status, setStatus] = useState("idle"); // idle | connecting | active | ended
+  const [status, setStatus] = useState("idle"); // idle | connecting | active | ended | mock
   const [volume, setVolume] = useState(0);
   const [transcript, setTranscript] = useState([]);
   const [duration, setDuration] = useState(0);
+  const [voiceNote, setVoiceNote] = useState("");
   const timerRef = useRef(null);
   const transcriptRef = useRef(null);
+  const guard = useFormGuard();
 
   useEffect(() => {
-    const publicKey = import.meta.env.VITE_VAPI_PUBLIC_KEY || "59253d7d-3738-4bf7-886d-fc22fb99dbf7";
-    const vapi = new Vapi(publicKey);
-
-    vapi.on("call-start", () => {
-      setStatus("active");
-      timerRef.current = setInterval(() => setDuration((d) => d + 1), 1000);
-    });
-    vapi.on("call-end", () => {
-      setStatus("ended");
-      setVolume(0);
-      if (timerRef.current) clearInterval(timerRef.current);
-    });
-    vapi.on("volume-level", (v) => setVolume(v));
-    vapi.on("message", (msg) => {
-      if (msg.type === "transcript" && msg.transcriptType === "final") {
-        setTranscript((prev) => [...prev, { role: msg.role, text: msg.transcript }]);
-      }
-    });
-    vapi.on("error", (err) => {
-      console.error("Vapi error:", err);
-      setStatus("idle");
-      if (timerRef.current) clearInterval(timerRef.current);
-    });
-
-    vapiRef.current = vapi;
     return () => {
-      vapi.stop();
+      if (vapiRef.current) vapiRef.current.stop();
       if (timerRef.current) clearInterval(timerRef.current);
     };
   }, []);
@@ -1883,48 +1967,94 @@ function LiveVoiceDemo() {
     if (transcriptRef.current) transcriptRef.current.scrollTop = transcriptRef.current.scrollHeight;
   }, [transcript]);
 
+  function playMock() {
+    setStatus("mock");
+    setTranscript([
+      { role: "assistant", text: "Preview only. No microphone session was opened and no paid voice minute was used." },
+      { role: "assistant", text: "On a real line, this receptionist would ask what the job is, take a name and number, and text that to the owner." },
+    ]);
+  }
+
   async function startCall() {
-    if (!vapiRef.current) return;
+    setVoiceNote("");
+    if (!guard.consent) {
+      setVoiceNote("Check the consent box before starting.");
+      return;
+    }
+    if (String(guard.payload().hp_field || "").trim()) {
+      playMock();
+      return;
+    }
+    if (Date.now() - guard.payload().formStartedAt < 3000) {
+      setVoiceNote("Wait a couple of seconds, then try again.");
+      return;
+    }
+
     setStatus("connecting");
     setTranscript([]);
     setDuration(0);
 
+    let live = false;
+    let publicKey = null;
     try {
-      await vapiRef.current.start({
+      const res = await fetch("/api/ai-status");
+      const data = await res.json();
+      live = Boolean(data.live && data.publicKey);
+      publicKey = data.publicKey || null;
+    } catch {
+      live = false;
+    }
+
+    if (!live || !publicKey) {
+      playMock();
+      return;
+    }
+
+    try {
+      const { default: Vapi } = await import("@vapi-ai/web");
+      const vapi = new Vapi(publicKey);
+      vapiRef.current = vapi;
+      vapi.on("call-start", () => {
+        setStatus("active");
+        timerRef.current = setInterval(() => setDuration((d) => d + 1), 1000);
+      });
+      vapi.on("call-end", () => {
+        setStatus("ended");
+        setVolume(0);
+        if (timerRef.current) clearInterval(timerRef.current);
+      });
+      vapi.on("volume-level", (level) => setVolume(level));
+      vapi.on("message", (msg) => {
+        if (msg.type === "transcript" && msg.transcriptType === "final") {
+          setTranscript((prev) => [...prev, { role: msg.role, text: msg.transcript }]);
+        }
+      });
+      vapi.on("error", () => {
+        setStatus("idle");
+        setVoiceNote("The live voice demo didn't start.");
+        if (timerRef.current) clearInterval(timerRef.current);
+      });
+      await vapi.start({
         model: {
           provider: "openai",
           model: "gpt-4o-mini",
           temperature: 0.7,
           messages: [{
             role: "system",
-            content: `You are the AI voice assistant for AI Missoula, an AI automation agency based in Missoula, Montana. You're talking to a potential client who clicked the "Talk to AI" button on the website.
-
-Your personality: Friendly, knowledgeable, conversational — like a sharp consultant who also happens to be from Montana. Keep responses SHORT (2-3 sentences max) since this is a voice conversation.
-
-Your goals:
-1. Greet them warmly and ask what kind of business they run
-2. Ask about their biggest pain point or time-waster
-3. Suggest 1-2 specific AI solutions that could help
-4. Offer to have the team follow up with a custom proposal
-
-Key services: AI chatbots for customer service, automated lead follow-up, AI phone assistants, smart scheduling, automated invoicing, AI-powered marketing, custom AI tools.
-
-If they ask about pricing, say most projects start around $500-2,000/month depending on complexity, and offer a free 7-day trial to prove the value first.
-
-Keep it natural, don't be salesy. You're here to genuinely help.`,
+            content: "You are the AI Missoula receptionist demo in Missoula, Montana. Keep replies to 2 short sentences. Ask what trade they run and what happens when they miss a call. If asked about price, say it is $149 per month per location after a 14-day free trial, billed by Alvis Wave Services. Do not invent reviews or statistics.",
           }],
         },
         voice: {
           provider: "11labs",
           voiceId: "burt",
         },
-        firstMessage: "Hey there! I'm the AI assistant for AI Missoula. You're literally talking to a live AI right through your browser — pretty wild, right? So tell me, what kind of business are you running?",
-        maxDurationSeconds: 300,
+        firstMessage: "Hey, this is the AI Missoula receptionist demo. What kind of work do you do?",
+        maxDurationSeconds: 180,
         endCallPhrases: ["goodbye", "bye", "that's all", "end call", "hang up"],
       });
-    } catch (err) {
-      console.error("Failed to start Vapi call:", err);
+    } catch {
       setStatus("idle");
+      setVoiceNote("The live voice demo didn't start. No call was left running.");
     }
   }
 
@@ -2011,7 +2141,7 @@ Keep it natural, don't be salesy. You're here to genuinely help.`,
           color: "rgba(255,255,255,0.4)", textAlign: "center", lineHeight: 1.7,
           maxWidth: 300, marginBottom: 8,
         }}>
-          Click the mic and talk to our AI consultant right through your browser. No app, no phone number — just your voice.
+          This preview plays a script instead of opening a live voice session. A real browser call runs only after the owner turns live AI on.
         </p>
       )}
 
@@ -2032,7 +2162,7 @@ Keep it natural, don't be salesy. You're here to genuinely help.`,
         </div>
       )}
 
-      {(status === "active" || status === "ended") && transcript.length > 0 && (
+      {(status === "active" || status === "ended" || status === "mock") && transcript.length > 0 && (
         <div
           ref={transcriptRef}
           style={{
@@ -2061,7 +2191,19 @@ Keep it natural, don't be salesy. You're here to genuinely help.`,
         </div>
       )}
 
-      {status === "ended" && (
+      {voiceNote && (
+        <p role="alert" style={{ color: "#f5c16c", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13, textAlign: "center" }}>{voiceNote}</p>
+      )}
+      {status === "idle" && (
+        <div style={{ position: "relative", width: "100%", maxWidth: 360, marginTop: 8 }}>
+          <GuardFields
+            {...guard}
+            label="I agree to a voice demo. On this preview it stays a script and does not open a paid call."
+          />
+        </div>
+      )}
+
+      {(status === "ended" || status === "mock") && (
         <button
           onClick={() => { setStatus("idle"); setTranscript([]); setDuration(0); }}
           style={{
@@ -2099,17 +2241,17 @@ function FreeTrialSection() {
       <div style={{ maxWidth: 1200, margin: "0 auto", position: "relative" }}>
         <AnimatedSection>
           <div style={{ textAlign: "center", marginBottom: 64 }}>
-            <SectionLabel color="#00d2ff">Free Trial</SectionLabel>
+            <SectionLabel color="#00d2ff">14-day trial</SectionLabel>
             <SectionTitle>
-              Try AI For Your Business — <GradientText gradient="linear-gradient(135deg, #00d2ff, #7b2ff7, #00d2ff)">Free</GradientText>
+              Try it free for <GradientText>14 days</GradientText>
             </SectionTitle>
             <p style={{
               fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 17,
               color: "rgba(255,255,255,0.4)", marginTop: 20,
               maxWidth: 620, margin: "20px auto 0", lineHeight: 1.7,
             }}>
-              We don't ask you to sign anything or commit to a dime. Talk to our AI right now,
-              and if you like what you see, we'll set one up for your business — free for 7 days.
+              The receptionist is free for 14 days, then $149 a month for each location.
+              Alvis Wave Services bills it. Founding customers are welcome. We don't have published reviews yet.
             </p>
           </div>
         </AnimatedSection>
@@ -2133,12 +2275,12 @@ function FreeTrialSection() {
                   <h3 style={{
                     fontFamily: "'Outfit', sans-serif", fontSize: 20, fontWeight: 700,
                     color: "#fff", margin: 0,
-                  }}>Talk to AI Right Now</h3>
+                  }}>Voice sample</h3>
                   <p style={{
                     fontFamily: "'JetBrains Mono', monospace", fontSize: 10,
                     color: "rgba(0,210,255,0.5)", margin: 0, letterSpacing: "1px",
                     textTransform: "uppercase",
-                  }}>Live Browser Demo · No Download</p>
+                  }}>Script on this preview · live voice is off</p>
                 </div>
               </div>
               <LiveVoiceDemo />
@@ -2156,13 +2298,13 @@ function FreeTrialSection() {
                 <h3 style={{
                   fontFamily: "'Outfit', sans-serif", fontSize: 22, fontWeight: 700,
                   color: "#fff", marginBottom: 6,
-                }}>7-Day Free Trial</h3>
+                }}>14-day free trial</h3>
                 <p style={{
                   fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14,
                   color: "rgba(255,255,255,0.4)", lineHeight: 1.7, marginBottom: 24,
                 }}>
-                  We'll build and deploy a custom AI tool for your business.
-                  Use it for a full week — cancel anytime, no card required.
+                  Use the receptionist for 14 days. After that it is $149 per month per location,
+                  billed by Alvis Wave Services. Cancel during the trial by email and the monthly price does not start.
                 </p>
 
                 {[
@@ -2206,10 +2348,10 @@ function FreeTrialSection() {
                   textTransform: "uppercase", margin: "0 0 16px 0",
                 }}>How The Trial Works</p>
                 {[
-                  "Book a free 15-min strategy call",
-                  "We build your AI tool in 48 hours",
-                  "Use it free for 7 days, no card needed",
-                  "Love it? We keep it running. Don't? No hard feelings.",
+                  "Tell us the locations and how calls come in",
+                  "Start the 14-day free trial",
+                  "After 14 days it is $149 per month per location",
+                  "Alvis Wave Services sends the bill",
                 ].map((step, i) => (
                   <div key={i} style={{
                     display: "flex", gap: 12, alignItems: "center",
@@ -2232,8 +2374,8 @@ function FreeTrialSection() {
               </div>
 
               <a
-                href="#direct-contact"
-                onClick={(e) => { e.preventDefault(); scrollTo("direct-contact"); }}
+                href="#pricing"
+                onClick={(e) => { e.preventDefault(); scrollTo("pricing"); }}
                 style={{
                   display: "block", textAlign: "center",
                   padding: "18px 32px", borderRadius: 12,
@@ -2246,7 +2388,7 @@ function FreeTrialSection() {
                 onMouseEnter={(e) => { e.target.style.transform = "translateY(-2px)"; e.target.style.boxShadow = "0 8px 30px rgba(0,210,255,0.4)"; }}
                 onMouseLeave={(e) => { e.target.style.transform = "translateY(0)"; e.target.style.boxShadow = "0 4px 20px rgba(0,210,255,0.25)"; }}
               >
-                Start My Free Trial →
+                Start the 14-day trial
               </a>
             </div>
           </AnimatedSection>
@@ -2285,16 +2427,15 @@ function GetStarted() {
           <div style={{ textAlign: "center", marginBottom: 64 }}>
             <SectionLabel color="#00d2ff">Get Started</SectionLabel>
             <SectionTitle>
-              Try AI <GradientText gradient="linear-gradient(135deg, #00d2ff, #7b2ff7, #ff6b6b)">Before You Buy</GradientText>
+              Try the demos <GradientText gradient="linear-gradient(135deg, #00d2ff, #7b2ff7, #ff6b6b)">without a paid call</GradientText>
             </SectionTitle>
             <p style={{
               fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 17,
               color: "rgba(255,255,255,0.4)", marginTop: 20,
               maxWidth: 580, margin: "20px auto 0", lineHeight: 1.7,
             }}>
-              Don't take our word for it — test it yourself. Chat with our AI,
-              calculate your ROI, get a free ad written, or request a live phone demo.
-              Every tool below is a taste of what we build for clients.
+              Chat, the phone request, the sample ad, and the savings illustration stay on this page.
+              A preview deployment answers locally and does not call Vapi, OpenAI, or Resend.
             </p>
           </div>
         </AnimatedSection>
@@ -2359,26 +2500,46 @@ function GetStarted() {
 function ContactSection() {
   const [form, setForm] = useState({ name: "", email: "", phone: "", business: "", message: "" });
   const [submitted, setSubmitted] = useState(false);
+  const [previewOnly, setPreviewOnly] = useState(false);
   const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
+  const guard = useFormGuard();
 
   function handleChange(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
+  useEffect(() => {
+    function onPrefill(event) {
+      const message = event.detail?.message;
+      if (!message) return;
+      setForm((prev) => ({ ...prev, message: prev.message || message }));
+      setSubmitted(false);
+    }
+    window.addEventListener("prefill-contact", onPrefill);
+    return () => window.removeEventListener("prefill-contact", onPrefill);
+  }, []);
+
   async function handleSubmit(e) {
     e.preventDefault();
     if (!form.name || !form.email || !form.message) return;
     setSending(true);
+    setError("");
 
-    /* Hook this up to your backend, Formspree, or a serverless function later.
-       For now we'll simulate success and log the lead. */
     try {
-      // TODO: Replace with real endpoint — e.g. /api/contact or Formspree
-      await new Promise((r) => setTimeout(r, 1200));
-      console.log("Contact form lead:", form);
+      const { ok, data } = await postJson("/api/lead", {
+        ...form,
+        source: "contact",
+        ...guard.payload(),
+      });
+      if (!ok || data.ignored) {
+        setError(guardError(data));
+        return;
+      }
+      setPreviewOnly(Boolean(data.preview));
       setSubmitted(true);
-    } catch (err) {
-      console.error("Contact form error:", err);
+    } catch {
+      setError("The form could not be sent. Try again in a moment.");
     } finally {
       setSending(false);
     }
@@ -2425,8 +2586,8 @@ function ContactSection() {
               color: "rgba(255,255,255,0.4)", marginTop: 20,
               maxWidth: 560, margin: "20px auto 0", lineHeight: 1.7,
             }}>
-              Prefer a real conversation? Reach out directly and we'll get back to you within 24 hours.
-              No bots — unless you want one built.
+              Prefer a real conversation? Send a message and we will reply by email.
+              This preview logs the form and does not send it.
             </p>
           </div>
         </AnimatedSection>
@@ -2520,7 +2681,7 @@ function ContactSection() {
                   <p style={{
                     fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12,
                     color: "rgba(0,210,255,0.4)", margin: "4px 0 0 0",
-                  }}>AI answers 24/7 — try it!</p>
+                  }}>Office line. A preview does not place a call.</p>
                 </div>
               </a>
 
@@ -2572,8 +2733,7 @@ function ContactSection() {
                   fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14,
                   color: "rgba(255,255,255,0.5)", margin: 0, lineHeight: 1.6,
                 }}>
-                  <span style={{ color: "#fff", fontWeight: 600 }}>Typically respond within 2 hours</span> during business days.
-                  Evenings & weekends — we'll get back to you by next morning.
+                  We read every message. There is no promised reply window on this preview.
                 </p>
               </div>
             </div>
@@ -2685,11 +2845,22 @@ function ContactSection() {
                     {sending ? "Sending..." : "Send Message →"}
                   </button>
 
+                  <div style={{ position: "relative" }}>
+                    <GuardFields
+                      {...guard}
+                      label="I agree that AI Missoula may contact me about this message. On a preview it is logged and not emailed."
+                    />
+                  </div>
+                  {error && (
+                    <p role="alert" style={{ color: "#f5c16c", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 14, margin: 0 }}>
+                      {error}
+                    </p>
+                  )}
                   <p style={{
                     fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 12,
                     color: "rgba(255,255,255,0.2)", textAlign: "center", margin: "4px 0 0 0",
                   }}>
-                    No spam. No sales funnel. Just a real conversation about your business.
+                    No spam. A person reads this. The receptionist is $149 a month per location after 14 days.
                   </p>
                 </form>
               ) : (
@@ -2713,10 +2884,12 @@ function ContactSection() {
                     fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 15,
                     color: "rgba(255,255,255,0.45)", lineHeight: 1.7, maxWidth: 380,
                   }}>
-                    Thanks, {form.name}. We'll review your message and get back to you within 24 hours — usually much sooner.
+                    Thanks, {form.name}. {previewOnly
+                      ? "This preview logged your message and did not send an email."
+                      : "Your message was emailed. We'll reply to the address you gave."}
                   </p>
                   <button
-                    onClick={() => { setSubmitted(false); setForm({ name: "", email: "", phone: "", business: "", message: "" }); }}
+                    onClick={() => { setSubmitted(false); setPreviewOnly(false); setForm({ name: "", email: "", phone: "", business: "", message: "" }); }}
                     style={{
                       marginTop: 24, padding: "10px 24px", borderRadius: 8,
                       border: "1px solid rgba(255,255,255,0.1)", background: "transparent",
@@ -2799,11 +2972,11 @@ function Footer() {
           </span>
         </div>
         <div style={{ display: "flex", gap: 24, alignItems: "center" }}>
-          {["Services", "Process", "About", "FAQ", "Contact"].map((s) => (
+          {NAV.map((item) => (
             <a
-              key={s}
-              href={`#${s === "Contact" ? "direct-contact" : s.toLowerCase()}`}
-              onClick={(e) => { e.preventDefault(); scrollTo(s === "Contact" ? "direct-contact" : s.toLowerCase()); }}
+              key={item.id}
+              href={`#${item.id}`}
+              onClick={(e) => { e.preventDefault(); scrollTo(item.id); }}
               style={{
                 color: "rgba(255,255,255,0.2)",
                 textDecoration: "none",
@@ -2814,7 +2987,7 @@ function Footer() {
               onMouseEnter={(e) => (e.target.style.color = "rgba(255,255,255,0.5)")}
               onMouseLeave={(e) => (e.target.style.color = "rgba(255,255,255,0.2)")}
             >
-              {s}
+              {item.label}
             </a>
           ))}
         </div>
@@ -2825,10 +2998,83 @@ function Footer() {
             color: "rgba(255,255,255,0.15)",
           }}
         >
-          © 2025 AI Missoula. All rights reserved.
+          © 2026 AI Missoula. Billed by Alvis Wave Services.
         </span>
       </div>
+      <div style={{ maxWidth: 1200, margin: "18px auto 0", display: "flex", gap: 16, flexWrap: "wrap" }}>
+        {[
+          ["/services/ai-receptionist", "AI receptionist"],
+          ["/services/website-seo", "Website and local SEO"],
+          ["/services/google-business-profile", "Google Business Profile"],
+          ["/services/custom-automation", "Custom automation"],
+          ["/terms", "Billing terms"],
+        ].map(([href, label]) => (
+          <a key={href} href={href} style={{ color: "rgba(126,231,255,0.75)", fontFamily: "'IBM Plex Sans', sans-serif", fontSize: 13 }}>
+            {label}
+          </a>
+        ))}
+      </div>
     </footer>
+  );
+}
+
+function PreviewBanner() {
+  const [text, setText] = useState("This preview keeps paid AI calls, live email, and card checkout off until the status check returns.");
+  const checkoutFlag = new URLSearchParams(window.location.search).get("checkout");
+  const checkoutNote = checkoutFlag === "success"
+    ? "Stripe test checkout sent you back. No live card was charged. The offer is a 14-day trial, then $149 per month per location, billed by Alvis Wave Services."
+    : checkoutFlag === "cancel"
+      ? "Test checkout was cancelled. Nothing was charged."
+      : "";
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/ai-status")
+      .then((res) => res.json())
+      .then((data) => {
+        if (cancelled) return;
+        if (data.killed) setText("The kill switch is on. Paid calls, email, and checkout are stopped.");
+        else if (data.live) setText("Live AI is on for this production deploy. The receptionist is $149 a month per location after a 14-day trial, billed by Alvis Wave Services.");
+        else setText("Preview: paid Vapi, OpenAI, and Resend calls are off. Launch price is $149/month per location after a 14-day trial, billed by Alvis Wave Services. Card checkout here is Stripe test mode.");
+      })
+      .catch(() => {
+        if (!cancelled) setText("Paid demos stay off unless /api/ai-status says live AI is enabled.");
+      });
+    return () => { cancelled = true; };
+  }, []);
+
+  return (
+    <div style={{
+      position: "relative",
+      zIndex: 90,
+      padding: "72px 20px 0",
+      background: "#080a12",
+    }}>
+      <p style={{
+        maxWidth: 900,
+        margin: "0 auto",
+        padding: "12px 14px",
+        borderRadius: 10,
+        border: "1px solid rgba(245,193,108,0.5)",
+        color: "#f5c16c",
+        fontFamily: "'IBM Plex Sans', sans-serif",
+        fontSize: 14,
+        lineHeight: 1.5,
+      }}>
+        {text}
+      </p>
+      {checkoutNote && (
+        <p role="status" style={{
+          maxWidth: 900,
+          margin: "10px auto 0",
+          color: "rgba(255,255,255,0.7)",
+          fontFamily: "'IBM Plex Sans', sans-serif",
+          fontSize: 14,
+        }}>
+          {checkoutNote}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -2845,8 +3091,10 @@ export default function App() {
   return (
     <div style={{ minHeight: "100vh", background: "#080a12", overflowX: "hidden" }}>
       <Navbar scrolled={scrolled} />
+      <PreviewBanner />
       <Hero />
       <Services />
+      <Pricing />
       <ProcessSection />
       <ResultsSection />
       <IndustriesSection />

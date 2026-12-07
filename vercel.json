@@ -2,8 +2,14 @@
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "cleanUrls": true,
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
+    { "source": "/services/ai-receptionist", "destination": "/services/ai-receptionist.html" },
+    { "source": "/services/website-seo", "destination": "/services/website-seo.html" },
+    { "source": "/services/google-business-profile", "destination": "/services/google-business-profile.html" },
+    { "source": "/services/custom-automation", "destination": "/services/custom-automation.html" },
+    { "source": "/terms", "destination": "/terms.html" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

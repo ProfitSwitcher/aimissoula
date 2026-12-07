@@ -1,60 +1,78 @@
-// /api/adcopy.js
-// Generates ad copy via OpenAI — keeps the API key server-side on Vercel
-// Called by the AI Ad Copy Generator demo on the website
+/**
+ * /api/adcopy — sample ad demo.
+ * Non-production returns a fixed sample and does not call OpenAI.
+ */
+
+import {
+  checkRequestGuards,
+  mockAdCopy,
+  paidAiBlock,
+  paidAiDecision,
+  readBody,
+} from "../lib/spend-guard.js";
+
+const GUARD = { bucket: "adcopy", limit: 8, windowMs: 60 * 60 * 1000 };
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method not allowed' });
+  if (req.method !== "POST") {
+    return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { businessName, businessType } = req.body;
+  const body = readBody(req);
+  const blocked = checkRequestGuards(req, body, GUARD);
+  if (blocked) return res.status(blocked.status).json(blocked.body);
 
-  const OPENAI_API_KEY = process.env.OPENAI_API_KEY;
-  if (!OPENAI_API_KEY) {
-    return res.status(500).json({ error: 'OPENAI_API_KEY not configured' });
+  const businessName = String(body.businessName || "").slice(0, 120);
+  const businessType = String(body.businessType || "").slice(0, 120);
+
+  if (paidAiDecision() === "mock") {
+    return res.status(200).json({
+      copy: mockAdCopy({ businessName, businessType }),
+      mock: true,
+    });
+  }
+
+  const refused = paidAiBlock();
+  if (refused) return res.status(refused.status).json(refused.body);
+
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) {
+    return res.status(500).json({ error: "Ad copy is not configured." });
   }
 
   try {
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
       headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${OPENAI_API_KEY}`,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
       },
       body: JSON.stringify({
-        model: 'gpt-4o-mini',
-        max_tokens: 1000,
-        temperature: 0.8,  // Slightly more creative for ad copy
+        model: "gpt-4o-mini",
+        max_tokens: 400,
+        temperature: 0.8,
         messages: [
           {
-            role: 'system',
-            content: `You are an expert social media copywriter for AI Missoula, an AI automation agency. Generate a single compelling Facebook/Instagram ad for the user's business. Include:
-- A scroll-stopping headline (with emoji)
-- 3-4 lines of punchy body copy
-- A clear call to action
-
-Make it specific to their business type and location (Montana/Missoula area). Keep the total output under 100 words. Output ONLY the ad copy, no explanations or options.`,
+            role: "system",
+            content:
+              "Write one short Facebook ad for a western Montana business. Under 80 words. Output only the ad. Do not invent reviews, star ratings, or statistics.",
           },
           {
-            role: 'user',
-            content: `Business name: ${businessName || 'my business'}\nBusiness type: ${businessType || 'small business'}\nLocation: Missoula, Montana area`,
+            role: "user",
+            content: `Business name: ${businessName || "a local business"}\nBusiness type: ${businessType || "local service"}\nLocation: Missoula, Montana area`,
           },
         ],
       }),
     });
-
-    const data = await response.json();
-
+    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error('[adcopy] OpenAI error:', data);
-      return res.status(response.status).json({ error: data.error?.message || 'OpenAI error' });
+      console.error("[adcopy] OpenAI request failed", response.status);
+      return res.status(502).json({ error: "Ad copy is unavailable right now." });
     }
-
-    const copy = data.choices?.[0]?.message?.content || "Couldn't generate — but our team will send you custom copy!";
-    return res.status(200).json({ copy });
-
-  } catch (error) {
-    console.error('[adcopy] Error:', error);
-    return res.status(500).json({ error: 'Failed to generate ad copy' });
+    const copy = data.choices?.[0]?.message?.content || "Couldn't generate a sample just now.";
+    return res.status(200).json({ copy, mock: false });
+  } catch (err) {
+    console.error("[adcopy] Request failed", err?.message || err);
+    return res.status(500).json({ error: "Ad copy is unavailable right now." });
   }
 }
