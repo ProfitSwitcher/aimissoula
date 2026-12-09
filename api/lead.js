@@ -1,11 +1,12 @@
 /**
  * /api/lead — contact and chat-demo leads.
- * Production sends one email through Resend.
- * Every other environment logs the lead and does not call Resend.
+ * Production stores the lead (when LEAD_STORE_ENABLED) and sends one email through Resend.
+ * Every other environment logs the lead and calls neither Supabase nor Resend.
  */
 
 import { checkRequestGuards, emailDeliveryDecision, readBody } from "../lib/spend-guard.js";
 import { buildLeadEmail, validateLead } from "../lib/lead-mail.js";
+import { storeLead } from "../lib/lead-store.js";
 
 const GUARD = { bucket: "lead", limit: 8, windowMs: 60 * 60 * 1000 };
 
@@ -41,8 +42,13 @@ export default async function handler(req, res) {
       code: "kill_switch",
     });
   }
+  // Store first, so a lead is kept even if the email step fails.
+  const { stored } = await storeLead(lead);
+  const keptOnly = { ok: true, delivered: false, stored: true, preview: false };
+
   if (decision === "unconfigured") {
     console.error("[lead] RESEND_API_KEY missing in production");
+    if (stored) return res.status(200).json(keptOnly);
     return res.status(503).json({
       ok: false,
       delivered: false,
@@ -70,11 +76,13 @@ export default async function handler(req, res) {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("[lead] Resend request failed", response.status);
+      if (stored) return res.status(200).json(keptOnly);
       return res.status(502).json({ ok: false, delivered: false, error: "The message could not be sent." });
     }
-    return res.status(200).json({ ok: true, delivered: true, preview: false, id: result.id || null });
+    return res.status(200).json({ ok: true, delivered: true, stored, preview: false, id: result.id || null });
   } catch (err) {
     console.error("[lead] Request failed", err?.message || err);
+    if (stored) return res.status(200).json(keptOnly);
     return res.status(500).json({ ok: false, delivered: false, error: "The message could not be sent." });
   }
 }

@@ -98,7 +98,7 @@ const FAQS = [
   },
   {
     q: "How long does it take to get up and running?",
-    a: "Simple automations and chatbots can be live within 1-2 weeks. Custom AI tools and larger projects typically take 3-6 weeks. We'll give you a clear timeline during the discovery call.",
+    a: "Timelines depend on the job. We give you a written timeline before work starts. [TIMELINE NEEDED: owner to confirm]",
   },
   {
     q: "Do I need to sign a long-term contract?",
